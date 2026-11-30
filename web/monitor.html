@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Job Monitor</title>
+  <style>
+    :root { color-scheme: light dark; font: 16px system-ui, sans-serif; }
+    body { margin: 0; background: #f4f6fa; color: #172033; }
+    main { max-width: 960px; margin: 48px auto; padding: 0 20px; }
+    h1 { margin-bottom: 8px; }
+    .subtle { color: #667085; }
+    #connection { display: inline-flex; gap: 8px; align-items: center; margin: 16px 0; }
+    #dot { width: 10px; height: 10px; border-radius: 50%; background: #98a2b3; }
+    #dot.connected { background: #12b76a; }
+    .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 8px 0 20px; }
+    .stat-card { padding: 16px; background: white; border: 1px solid #e4e7ec; border-radius: 12px; }
+    .stat-card span { display: block; color: #667085; font-size: 13px; }
+    .stat-card strong { display: block; margin-top: 6px; font-size: 25px; }
+    .table-wrap { overflow-x: auto; background: white; border: 1px solid #e4e7ec; border-radius: 12px; }
+    table { width: 100%; border-collapse: collapse; text-align: left; }
+    th, td { padding: 13px 16px; border-bottom: 1px solid #eaecf0; }
+    th { color: #667085; font-size: 13px; text-transform: uppercase; }
+    tr:last-child td { border-bottom: 0; }
+    code { font-size: 13px; overflow-wrap: anywhere; }
+    .result { margin: 0; min-width: 180px; white-space: pre-wrap; overflow-wrap: anywhere; font: 13px ui-monospace, monospace; }
+    .status { display: inline-block; border-radius: 999px; padding: 4px 9px; background: #eaecf0; }
+    .status.COMPLETED { background: #d1fadf; color: #05603a; }
+    .status.FAILED { background: #fee4e2; color: #912018; }
+    .status.PROCESSING { background: #dbeafe; color: #1849a9; }
+    #empty { padding: 28px; text-align: center; color: #667085; }
+    @media (prefers-color-scheme: dark) {
+      body { background: #101828; color: #f2f4f7; }
+      .stat-card { background: #1d2939; border-color: #344054; }
+      .table-wrap { background: #1d2939; border-color: #344054; }
+      th, td { border-color: #344054; }
+      .subtle, th, #empty, .stat-card span { color: #98a2b3; }
+    }
+    @media (max-width: 520px) { .stats { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Job Monitor</h1>
+    <div class="subtle">Live, read-only view of server jobs.</div>
+    <div id="connection" aria-live="polite"><span id="dot"></span><span id="connection-text">Connecting…</span></div>
+    <div class="stats" aria-label="Job counts">
+      <section class="stat-card"><span>Active</span><strong id="active-count">0</strong></section>
+      <section class="stat-card"><span>Completed</span><strong id="completed-count">0</strong></section>
+      <section class="stat-card"><span>Failed</span><strong id="failed-count">0</strong></section>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Job ID</th><th>Operation</th><th>File</th><th>Status</th><th>Result</th></tr></thead>
+        <tbody id="jobs"></tbody>
+      </table>
+      <div id="empty">No jobs yet.</div>
+    </div>
+  </main>
+  <script>
+    const jobs = new Map();
+    const body = document.getElementById("jobs");
+    const empty = document.getElementById("empty");
+    const dot = document.getElementById("dot");
+    const connectionText = document.getElementById("connection-text");
+    const activeCount = document.getElementById("active-count");
+    const completedCount = document.getElementById("completed-count");
+    const failedCount = document.getElementById("failed-count");
+
+    function render() {
+      body.replaceChildren();
+      let active = 0;
+      let completed = 0;
+      let failed = 0;
+      for (const job of [...jobs.values()].sort((a, b) => a.job_id.localeCompare(b.job_id))) {
+        if (job.status === "COMPLETED") completed += 1;
+        else if (job.status === "FAILED") failed += 1;
+        else active += 1;
+
+        const row = document.createElement("tr");
+        for (const value of [job.job_id, job.operation, job.filename]) {
+          const cell = document.createElement("td");
+          if (value === job.job_id) {
+            const code = document.createElement("code");
+            code.textContent = value;
+            cell.append(code);
+          } else {
+            cell.textContent = value;
+          }
+          row.append(cell);
+        }
+        const statusCell = document.createElement("td");
+        const badge = document.createElement("span");
+        badge.className = `status ${job.status}`;
+        badge.textContent = job.status;
+        statusCell.append(badge);
+        row.append(statusCell);
+
+        const resultCell = document.createElement("td");
+        const resultText = document.createElement("pre");
+        resultText.className = "result";
+        const output = job.status === "COMPLETED" ? job.result
+          : job.status === "FAILED" ? job.error
+          : null;
+        resultText.textContent = output ? JSON.stringify(output, null, 2) : "—";
+        resultCell.append(resultText);
+        row.append(resultCell);
+
+        body.append(row);
+      }
+      activeCount.textContent = active;
+      completedCount.textContent = completed;
+      failedCount.textContent = failed;
+      empty.hidden = jobs.size > 0;
+    }
+
+    function connect() {
+      const protocol = location.protocol === "https:" ? "wss:" : "ws:";
+      const socket = new WebSocket(`${protocol}//${location.hostname}:__WEBSOCKET_PORT__`);
+      socket.onopen = () => {
+        dot.classList.add("connected");
+        connectionText.textContent = "Connected";
+      };
+      socket.onmessage = event => {
+        const message = JSON.parse(event.data);
+        if (message.type === "snapshot") {
+          jobs.clear();
+          for (const job of message.jobs) jobs.set(job.job_id, job);
+        } else if (message.job) {
+          jobs.set(message.job.job_id, message.job);
+        }
+        render();
+      };
+      socket.onclose = () => {
+        dot.classList.remove("connected");
+        connectionText.textContent = "Disconnected; reconnecting…";
+        setTimeout(connect, 2000);
+      };
+      socket.onerror = () => socket.close();
+    }
+
+    connect();
+  </script>
+</body>
+</html>
