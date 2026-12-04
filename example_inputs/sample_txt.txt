@@ -1,0 +1,6 @@
+The role of APIs in software architecture
+In software architecture, APIs define the boundaries and contracts between system components. Each API specifies how a service can be used—what requests it accepts, what responses it returns, and how it handles errors, authentication, and version changes—so systems can interact predictably without exposing internal logic.
+APIs also shape how components coordinate work. In some systems, APIs follow a request–response pattern, where one service calls another and waits for a result. In others, APIs support event-driven or orchestration patterns, where multiple services exchange data or trigger actions as part of a larger workflow. These patterns influence how systems handle latency, scaling, and coordination.
+Because APIs sit at the interaction layer, they also affect runtime behavior. Decisions such as how to handle retries, timeouts, rate limits, caching, and fallback responses determine how systems behave under load or failure conditions.
+APIs also provide a structured way to manage change. With clear contracts and versioning strategies, teams can update individual services without breaking existing integrations, allowing systems to evolve over time while maintaining stability.
+Together, these roles make APIs a foundational building block of modern software architecture.

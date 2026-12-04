@@ -1,21 +1,33 @@
-# Modüler İstemci–Sunucu Veri İşleme Sistemi
+# Modular Client–Server Data Processing System
 
-Bu proje istemciden bir iş alır, dosyayı TCP ile yükler, işi ayrı bir RPC Worker sürecinde çalıştırır ve sonucu REST ile sunup JSON raporunu TCP üzerinden indirmeye açar.
+This project accepts a job from a client, transfers its input file over TCP, processes the job in a separate RPC Worker process, exposes the result through a REST API, and makes the JSON report available for download over TCP.
 
-## Gereksinimler
+## Architecture diagram
 
-- Python 3.12 veya uyumlu bir Python 3 sürümü
-- `Flask` paketi (REST API için)
-- `websockets` paketi (WebSocket Monitor için)
+![Architecture diagram showing the system components and communication paths](docs/architecture.svg)
 
-Var olan sanal ortamı kullanmak için proje kökünde:
+The REST API, TCP file transfer listener, and WebSocket monitor run in the same API Server process and share the same in-memory Job Registry. The RPC Worker runs as a separate process, reads job files from the shared `DATA_DIR`, and writes reports to the corresponding job directory.
+
+## UML class diagram
+
+![UML class diagram showing implemented classes and their relationships](docs/class-diagram.svg)
+
+Job records are represented as dictionaries, while REST endpoints and processing functions are defined at module level. The diagram shows the relationships between the implemented modules without introducing classes that do not exist in the code.
+
+## Requirements
+
+-   Python 3.12 or a compatible Python 3 release
+-   `Flask` (REST API)
+-   `websockets` (WebSocket monitor)
+
+From the project root, activate the existing virtual environment and install dependencies:
 
 ```bash
 source .venv/bin/activate
 python -m pip install -r requirements.txt
 ```
 
-Yeni bir ortam gerekiyorsa:
+If you need to create a virtual environment:
 
 ```bash
 python3 -m venv .venv
@@ -23,130 +35,254 @@ source .venv/bin/activate
 python -m pip install -r requirements.txt
 ```
 
-## Servisleri başlatma
+## Starting the services
 
-Komutları proje kök dizininde ve ayrı terminal pencerelerinde çalıştır. Önce RPC Worker:
+Run each command from the project root in a separate terminal. Start the RPC Worker first:
 
 ```bash
 python -m server.rpc_worker
 ```
 
-Ardından REST API ve TCP File Transfer dinleyicileri. Bu iki dinleyici aynı API Server sürecinde başlar ve aynı Job Registry örneğini kullanır:
+Then start the REST API and TCP file transfer listeners. Both listeners run in the same API Server process and use the same Job Registry instance:
 
 ```bash
 python -m server.api_server
 ```
 
-Varsayılan olarak yalnızca yerel bilgisayarda dinler. API, TCP dosya aktarımı ve WebSocket dinleyicilerinin bağlanacağı adresi başlatırken değiştirmek için `--host` kullanabilirsin:
+By default, the services listen on the local machine. Use `--host` to change the bind address for the API, TCP file transfer, and WebSocket listeners:
 
 ```bash
 python -m server.api_server --host 0.0.0.0
 ```
 
-`--host` portları değiştirmez. Portları değiştirmek için aşağıdaki `API_PORT`, `FILE_PORT` ve `WEBSOCKET_PORT` ayarları kullanılır.
+The `--host` option does not change ports. See the `API_PORT`, `FILE_PORT`, and `WEBSOCKET_PORT` settings below to change them.
 
-Varsayılan adresler:
+Default addresses:
 
-| Servis | Varsayılan adres |
-|---|---|
-| REST API | `127.0.0.1:5000` |
-| TCP File Transfer | `127.0.0.1:5001` |
-| RPC Worker | `127.0.0.1:5002` |
-| WebSocket Monitor | `127.0.0.1:5003` |
+Service
 
-Tarayıcı paneli: <http://127.0.0.1:5000/monitor>
+Default address
 
-Panel işleri ve durumlarını canlı gösterir; aktif, tamamlanmış ve başarısız iş sayılarını günceller. Tamamlanan işin sonucunu, başarısız işin hata bilgisini de gösterir. Panel salt okunurdur.
+REST API
 
-Sunucuları durdurmak için ilgili terminalde `Ctrl+C` kullan.
+`127.0.0.1:5000`
 
-## İstemciyle TXT işi çalıştırma
+TCP file transfer
 
-Önce desteklenen işlemleri listele:
+`127.0.0.1:5001`
+
+RPC Worker
+
+`127.0.0.1:5002`
+
+WebSocket monitor
+
+`127.0.0.1:5003`
+
+Open the browser monitor at [http://127.0.0.1:5000/monitor](http://127.0.0.1:5000/monitor).
+
+The monitor displays jobs and their status in real time, updates the active, completed, and failed job counts, and shows the result or error for finished jobs. It is read-only.
+
+Stop each server with `Ctrl+C` in its terminal.
+
+## Running a TXT job with the client
+
+List the supported operations:
 
 ```bash
 python -m client.client operations
 ```
 
-TXT işini oluştur. `--file` ile verilen yerel dosyanın adı API’ye kaydedilir:
+Create a TXT job. The local filename passed with `--file` is registered with the API:
 
 ```bash
-python -m client.client create --operation text_report --file ./input.txt
+python -m client.client create --operation text_report --file ./example_inputs/sample_txt.txt
 ```
 
-Yanıttaki `job_id` değerini aşağıdaki `JOB_ID` yerine kullan:
+Replace `JOB_ID` in the following commands with the `job_id` returned by the create command:
 
 ```bash
-python -m client.client upload JOB_ID ./input.txt
+python -m client.client upload JOB_ID ./example_inputs/sample_txt.txt
 python -m client.client run JOB_ID
 python -m client.client status JOB_ID
 python -m client.client result JOB_ID
 python -m client.client download JOB_ID text_report.json --output ./download/text_report.json
 ```
 
-`run` komutu boş HTTP POST isteği gönderir. İşleme arka planda başladığı için sonuç hemen hazır değilse `result` komutu HTTP 202 ve `PROCESSING` durumu verir; biraz sonra tekrar sorgula.
+The `run` command sends an empty HTTP POST request. Processing starts in the background. If the result is not ready, `result` returns HTTP 202 with the `PROCESSING` status; query it again after a short wait.
 
-## CSV işi çalıştırma
+## Running a CSV job with the client
 
 ```bash
-python -m client.client create --operation csv_summary --file ./input.csv
-python -m client.client upload JOB_ID ./input.csv
+python -m client.client create --operation csv_summary --file ./example_inputs/sample_csv.csv
+python -m client.client upload JOB_ID ./example_inputs/sample_csv.csv
 python -m client.client run JOB_ID
 python -m client.client result JOB_ID
 python -m client.client download JOB_ID csv_summary.json --output ./download/csv_summary.json
 ```
 
-TXT işlemi `character_count`, `word_count` ve `line_count` üretir. CSV işlemi `data_row_count` ile sütun başına sayısal özet veya `non_empty_count` üretir.
+The TXT operation produces `character_count`, `word_count`, and `line_count`. The CSV operation produces `data_row_count` and, for each column, either a numeric summary or `non_empty_count`.
 
-## REST uç noktaları
+## REST endpoints
 
-| Metot ve yol | İşlev |
-|---|---|
-| `GET /api/operations` | İzin verilen işlemleri listeler |
-| `POST /api/jobs` | `{"operation":"text_report","filename":"input.txt"}` ile iş oluşturur |
-| `POST /api/jobs/{job_id}/run` | Gövdesiz POST ile READY işi bir kez başlatır; HTTP 202 döndürür |
-| `GET /api/jobs/{job_id}` | İşin durumunu gösterir |
-| `GET /api/jobs/{job_id}/result` | İşleme durumuna göre sonucu veya yapılandırılmış hatayı verir |
+Method and path
 
-Hata yanıtları `{"error":{"code":"...","message":"..."}}` biçimindedir. Bilinmeyen iş 404, geçersiz durum 409, işleme hatası 422 döndürür.
+Purpose
 
-## TCP ve RPC mesajları
+`GET /api/operations`
 
-Kontrol mesajları 4 bayt unsigned big-endian uzunluk başlığı ve ardından UTF-8 JSON gövdesi biçimindedir. Başlığın bildirdiği gövde boyutu en fazla 64 KiB olabilir. TCP yüklemesinde JSON başlığını, bildirilen sayıda ham dosya baytı izler. İndirmede JSON başlığını raporun ham baytları izler.
+Lists the allowed operations
 
-Yükleme başlığı `action="UPLOAD"`, `job_id`, `filename`, `size` ve `sha256` alanlarını taşır. İndirme isteği `action="DOWNLOAD"`, `job_id` ve `report_filename` alanlarını taşır. Worker RPC mesajları da aynı uzunluk önekli JSON çerçevesini kullanır.
+`POST /api/jobs`
 
-## Yapılandırma ve çalışma verileri
+Creates a job with a body such as `{"operation":"text_report","filename":"sample_txt.txt"}`
 
-Değerler `server/config.py` içindeki sabitlerden değiştirilir. API, TCP dosya aktarımı ve WebSocket dinleyicilerinin host adresi ayrıca API sunucusu başlatılırken `--host` ile geçersiz kılınabilir:
+`POST /api/jobs/{job_id}/run`
 
-| Değişken | Varsayılan | Kullanım |
-|---|---|---|
-| `HOST` | `127.0.0.1` | Varsayılan yerel dinleme adresi; API süreci `--host` ile kendi dinleyicileri için bunu geçersiz kılabilir. |
-| `API_PORT` | `5000` | REST portu |
-| `FILE_PORT` | `5001` | TCP dosya aktarım portu |
-| `WEBSOCKET_PORT` | `5003` | Salt okunur canlı izleme portu |
-| `WEBSOCKET_ORIGINS` | localhost ve 127.0.0.1 API origin'leri | WebSocket handshake için izinli tarayıcı origin listesi |
-| `RPC_HOST` | `HOST` | RPC Worker dinleme ve API bağlantı adresi |
-| `RPC_PORT` | `5002` | RPC portu |
-| `SERVER_HOST` | `127.0.0.1` | Python istemcisinin bağlanacağı sunucu adresi |
-| `DATA_DIR` | proje içindeki `data/` | Girdi, rapor ve log çalışma klasörü |
-| `SOCKET_TIMEOUT` | `10` saniye | TCP bağlantı zaman aşımı |
+Starts a READY job once using an empty request body; returns HTTP 202
 
-Girdi dosyaları en fazla 10 MiB olabilir. Dosya uzantısı işleme göre `.txt` veya `.csv` olmalıdır. Yüklemede SHA-256 özeti doğrulanır. İş kayıtları API sürecinin belleğinde tutulur; sunucu yeniden başladığında sıfırlanırlar. Girdi ve rapor dosyaları `DATA_DIR/jobs/{job_id}/` içinde tutulur. API logu `server.log`, Worker logu `worker.log` dosyasına yazılır.
+`GET /api/jobs/{job_id}`
 
-## Testleri çalıştırma
+Returns the job status
 
-Proje kök dizininde ve sanal ortam etkinken:
+`GET /api/jobs/{job_id}/result`
 
-```bash
-python -m unittest discover -s tests -v
-```
+Returns the result or a structured error based on the job status
 
-Kabul testleri REST, TCP dosya aktarımı, RPC Worker, iki eşzamanlı iş ve yarıda kesilen yüklemeyi geçici veri klasörü ve yerel test portlarıyla kontrol eder. WebSocket testi canlı başlangıç görüntüsünü, iki izleyiciye olay gönderimini, salt okunur davranışı ve panel sayaçlarını kontrol eder. Testleri çalıştırırken uygulamanın normal sunucularını ayrıca başlatma.
+Errors use the form `{"error":{"code":"...","message":"..."}}`. Unknown jobs return 404, invalid job states return 409, and processing errors return 422.
 
-Son doğrulama: 30 Kasım 2026 tarihinde bu komutla çalıştırılan 8 testin tamamı geçti.
+## TCP and RPC messages
 
-## Proje sınırları
+Control messages use a 4-byte unsigned big-endian length header followed by a UTF-8 JSON body. The body size declared by the header is limited to 64 KiB. For TCP uploads, the JSON header is followed by the declared number of raw file bytes. For downloads, the JSON response header is followed by the raw report bytes.
 
-Job Registry RAM’dedir; kalıcı veritabanı yoktur. Varsayılan dinleme adresi yalnızca yerel bilgisayardır. WebSocket paneli salt okunurdur; iş oluşturma veya durum değiştirme işlemleri REST/TCP akışında kalır.
+An upload header contains `action="UPLOAD"`, `job_id`, `filename`, `size`, and `sha256`. A download request contains `action="DOWNLOAD"`, `job_id`, and `report_filename`. Worker RPC messages use the same length-prefixed JSON framing.
+
+## Configuration and runtime data
+
+Settings are defined as constants in `server/config.py`. The API Server's `--host` option overrides the bind address for the API, TCP file transfer, and WebSocket listeners:
+
+Setting
+
+Default
+
+Purpose
+
+`HOST`
+
+`127.0.0.1`
+
+Default local bind address; overridden for API Server listeners by `--host`
+
+`API_PORT`
+
+`5000`
+
+REST API port
+
+`FILE_PORT`
+
+`5001`
+
+TCP file transfer port
+
+`WEBSOCKET_PORT`
+
+`5003`
+
+Read-only live monitor port
+
+`WEBSOCKET_ORIGINS`
+
+Localhost and 127.0.0.1 API origins
+
+Allowed browser origins for the WebSocket handshake
+
+`RPC_HOST`
+
+`HOST`
+
+RPC Worker bind address and API connection address
+
+`RPC_PORT`
+
+`5002`
+
+RPC port
+
+`SERVER_HOST`
+
+`127.0.0.1`
+
+Server address used by the Python client
+
+`DATA_DIR`
+
+`data/` in the project directory
+
+Runtime directory for inputs, reports, and logs
+
+`SOCKET_TIMEOUT`
+
+`10` seconds
+
+TCP socket timeout
+
+Input files are limited to 10 MiB and must use the `.txt` or `.csv` extension required by their operation. Uploads are verified using SHA-256. Job records are held in the API process memory and are cleared when the server restarts. Input and report files are stored in `DATA_DIR/jobs/{job_id}/`. The API log is `server.log`; the Worker log is `worker.log`.
+
+## Manual end-to-end verification
+
+Verify the application manually with the sample input files. This procedure exercises the client, REST API, TCP file transfer, RPC Worker, report download, and WebSocket monitor; it does not run the automated test suite.
+
+1.  From the project root, activate the virtual environment and install the requirements:
+    
+    ```bash
+    source .venv/bin/activate
+    python -m pip install -r requirements.txt
+    ```
+    
+2.  In separate terminals, start the RPC Worker and API Server. Keep both running:
+    
+    ```bash
+    python -m server.rpc_worker
+    ```
+    
+3.  In a third terminal, list available operations and create a TXT job:
+    
+    ```bash
+    python -m client.client operations
+    python -m client.client create --operation text_report --file ./example_inputs/sample_txt.txt
+    ```
+    
+    Copy the returned `job_id` and use it in place of `TXT_JOB_ID` below:
+    
+    ```bash
+    python -m client.client upload TXT_JOB_ID ./example_inputs/sample_txt.txt
+    python -m client.client run TXT_JOB_ID
+    python -m client.client status TXT_JOB_ID
+    python -m client.client result TXT_JOB_ID
+    python -m client.client download TXT_JOB_ID text_report.json --output ./download/text_report.json
+    ```
+    
+4.  Repeat the same flow for the sample CSV, using the new job ID returned for this job:
+    
+    ```bash
+    python -m client.client create --operation csv_summary --file ./example_inputs/sample_csv.csv
+    python -m client.client upload CSV_JOB_ID ./example_inputs/sample_csv.csv
+    python -m client.client run CSV_JOB_ID
+    python -m client.client status CSV_JOB_ID
+    python -m client.client result CSV_JOB_ID
+    python -m client.client download CSV_JOB_ID csv_summary.json --output ./download/csv_summary.json
+    ```
+    
+
+Replace `CSV_JOB_ID` with that job's actual ID. Processing runs in the background, so if `result` reports `PROCESSING`, wait a few seconds and run it again. Confirm that both jobs reach `COMPLETED` and that both JSON reports are downloaded.
+
+5.  Open [http://127.0.0.1:5000/monitor](http://127.0.0.1:5000/monitor) and confirm that both jobs appear as completed. Stop the Worker and API Server with `Ctrl+C` in their terminals when finished.
+
+## Project limitations
+
+The Job Registry is held in memory; there is no persistent database. By default, services listen only on the local machine. The WebSocket monitor is read-only; job creation and status changes go through the REST and TCP workflows.
+
+### Use of AI
+
+I used AI for testing and monitoring. I also got help from AI to spot syntax errors in the code.

@@ -1,0 +1,144 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="1030" viewBox="0 0 1500 1030" role="img" aria-labelledby="title desc">
+  <title id="title">UML Class Diagram — Data Processing System</title>
+  <desc id="desc">UML class diagram of the system's Python classes, inheritance, shared registry relationships, and collaborating modules.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#475569"/></marker>
+    <style>
+      text{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;fill:#172033}
+      .title{font-size:27px;font-weight:700}.subtitle{font-size:14px;fill:#64748b}
+      .class-name{font-size:17px;font-weight:700}.stereo{font-size:11px;fill:#64748b;font-style:italic}
+      .member{font-size:12px}.method{font-size:12px;fill:#334155}.note{font-size:12px;fill:#475569}
+      .label{font-size:11px;font-weight:600;fill:#475569}
+    </style>
+  </defs>
+  <rect width="1500" height="1030" fill="#f8fafc"/>
+  <text x="48" y="54" class="title">UML Class Diagram — Data Processing System</text>
+  <text x="48" y="80" class="subtitle">Implemented classes and the modules that collaborate with them</text>
+
+  <!-- JobRegistry -->
+  <rect x="500" y="145" width="430" height="300" rx="10" fill="#fff" stroke="#6366f1" stroke-width="2"/>
+  <path d="M500 195H930" stroke="#c7d2fe" stroke-width="1.5"/>
+  <path d="M500 260H930" stroke="#c7d2fe" stroke-width="1.5"/>
+  <text x="715" y="172" text-anchor="middle" class="class-name">JobRegistry</text>
+  <text x="518" y="218" class="member">- _jobs: dict</text>
+  <text x="518" y="239" class="member">- _uploads_in_progress: set</text>
+  <text x="518" y="257" class="member">- _lock: Lock</text>
+  <text x="518" y="282" class="method">+ create_job(operation, filename)</text>
+  <text x="518" y="303" class="method">+ get_job(job_id) · list_jobs()</text>
+  <text x="518" y="324" class="method">+ begin_upload() · finish_upload() · cancel_upload()</text>
+  <text x="518" y="345" class="method">+ start_job(job_id)</text>
+  <text x="518" y="366" class="method">+ complete_job(job_id, result, report_filename)</text>
+  <text x="518" y="387" class="method">+ fail_job(job_id, error)</text>
+  <text x="518" y="418" class="method">+ set_on_change(callback)</text>
+
+  <!-- API module -->
+  <rect x="55" y="145" width="345" height="200" rx="10" fill="#eff6ff" stroke="#60a5fa" stroke-width="1.7"/>
+  <path d="M55 195H400" stroke="#bfdbfe" stroke-width="1.5"/>
+  <path d="M55 231H400" stroke="#bfdbfe" stroke-width="1.5"/>
+  <text x="227" y="166" text-anchor="middle" class="stereo">&lt;&lt;module&gt;&gt;</text>
+  <text x="227" y="187" text-anchor="middle" class="class-name">server.api_server</text>
+  <text x="73" y="219" class="member">app: Flask</text>
+  <text x="73" y="252" class="method">+ create_job() · run_job()</text>
+  <text x="73" y="273" class="method">+ job_status() · job_result()</text>
+  <text x="73" y="294" class="method">+ process_job(registry, job)</text>
+  <text x="73" y="323" class="method">+ main()</text>
+
+  <!-- File transfer -->
+  <rect x="55" y="520" width="345" height="185" rx="10" fill="#ecfdf5" stroke="#34d399" stroke-width="1.7"/>
+  <path d="M55 570H400" stroke="#a7f3d0" stroke-width="1.5"/>
+  <path d="M55 606H400" stroke="#a7f3d0" stroke-width="1.5"/>
+  <text x="227" y="541" text-anchor="middle" class="stereo">&lt;&lt;module&gt;&gt;</text>
+  <text x="227" y="562" text-anchor="middle" class="class-name">server.file_transfer</text>
+  <text x="73" y="591" class="member">FileTransferHandler</text>
+  <text x="73" y="626" class="method">+ handle() · upload(request)</text>
+  <text x="73" y="647" class="method">+ download(request) · send_report(path)</text>
+  <text x="73" y="677" class="member">FileTransferServer</text>
+
+  <!-- WebSocket monitor -->
+  <rect x="500" y="545" width="430" height="230" rx="10" fill="#f5f3ff" stroke="#a78bfa" stroke-width="1.7"/>
+  <path d="M500 595H930" stroke="#ddd6fe" stroke-width="1.5"/>
+  <path d="M500 631H930" stroke="#ddd6fe" stroke-width="1.5"/>
+  <text x="715" y="566" text-anchor="middle" class="stereo">&lt;&lt;class&gt;&gt;</text>
+  <text x="715" y="587" text-anchor="middle" class="class-name">WebSocketMonitor</text>
+  <text x="518" y="616" class="member">- registry: JobRegistry</text>
+  <text x="518" y="652" class="method">+ start() · stop()</text>
+  <text x="518" y="673" class="method">+ publish(event_type, job)</text>
+  <text x="518" y="694" class="method">- _handle_connection(connection)</text>
+  <text x="518" y="715" class="method">- _public_job(job)</text>
+  <text x="518" y="752" class="note">Publishes registry changes to read-only monitor clients.</text>
+
+  <!-- RPC server classes -->
+  <rect x="1080" y="145" width="365" height="180" rx="10" fill="#faf5ff" stroke="#c084fc" stroke-width="1.7"/>
+  <path d="M1080 195H1445" stroke="#e9d5ff" stroke-width="1.5"/>
+  <path d="M1080 230H1445" stroke="#e9d5ff" stroke-width="1.5"/>
+  <text x="1262" y="166" text-anchor="middle" class="stereo">&lt;&lt;class&gt;&gt;</text>
+  <text x="1262" y="187" text-anchor="middle" class="class-name">RPCHandler</text>
+  <text x="1098" y="218" class="member">BaseRequestHandler subclass</text>
+  <text x="1098" y="253" class="method">+ handle()</text>
+  <text x="1098" y="276" class="method">Calls handle_request(request)</text>
+  <text x="1098" y="299" class="method">Sends framed RPC response</text>
+
+  <rect x="1080" y="390" width="365" height="160" rx="10" fill="#faf5ff" stroke="#c084fc" stroke-width="1.7"/>
+  <path d="M1080 440H1445" stroke="#e9d5ff" stroke-width="1.5"/>
+  <path d="M1080 475H1445" stroke="#e9d5ff" stroke-width="1.5"/>
+  <text x="1262" y="411" text-anchor="middle" class="stereo">&lt;&lt;class&gt;&gt;</text>
+  <text x="1262" y="432" text-anchor="middle" class="class-name">RPCServer</text>
+  <text x="1098" y="463" class="member">ThreadingTCPServer subclass</text>
+  <text x="1098" y="499" class="member">+ allow_reuse_address: bool</text>
+  <text x="1098" y="523" class="member">+ daemon_threads: bool</text>
+
+  <!-- Worker module / processor catalog -->
+  <rect x="1080" y="650" width="365" height="185" rx="10" fill="#fff" stroke="#cbd5e1" stroke-width="1.7"/>
+  <path d="M1080 700H1445" stroke="#e2e8f0" stroke-width="1.5"/>
+  <path d="M1080 736H1445" stroke="#e2e8f0" stroke-width="1.5"/>
+  <text x="1262" y="671" text-anchor="middle" class="stereo">&lt;&lt;module&gt;&gt;</text>
+  <text x="1262" y="692" text-anchor="middle" class="class-name">server.rpc_worker</text>
+  <text x="1098" y="724" class="method">+ handle_request(request)</text>
+  <text x="1098" y="760" class="stereo">server.processors.operation_catalog</text>
+  <text x="1098" y="785" class="method">PROCESSORS: operation → processor function</text>
+  <text x="1098" y="814" class="note">text_report and csv_summary processors</text>
+
+  <!-- Inheritance external base classes -->
+  <rect x="1080" y="25" width="365" height="70" rx="10" fill="#fff" stroke="#94a3b8" stroke-width="1.5"/>
+  <text x="1262" y="51" text-anchor="middle" class="stereo">&lt;&lt;library class&gt;&gt;</text>
+  <text x="1262" y="76" text-anchor="middle" class="class-name" style="font-size:15px">socketserver.BaseRequestHandler</text>
+  <path d="M1262 145V112" fill="none" stroke="#475569" stroke-width="1.8" marker-end="url(#arrow)"/>
+  <rect x="500" y="25" width="430" height="70" rx="10" fill="#fff" stroke="#94a3b8" stroke-width="1.5"/>
+  <text x="715" y="51" text-anchor="middle" class="stereo">&lt;&lt;library class&gt;&gt;</text>
+  <text x="715" y="76" text-anchor="middle" class="class-name" style="font-size:15px">socketserver.ThreadingTCPServer</text>
+  <path d="M1262 390V112H715V95" fill="none" stroke="#475569" stroke-width="1.8" marker-end="url(#arrow)"/>
+  <text x="930" y="106" class="label">inherits</text>
+
+  <!-- Associations/dependencies -->
+  <path d="M400 225H500" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="409" y="215" class="label">uses</text>
+  <text x="411" y="245" class="label">1</text>
+  <text x="478" y="245" class="label">1</text>
+
+  <path d="M400 612H450V410H500" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="409" y="600" class="label">shared registry</text>
+
+  <path d="M715 545V445" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="726" y="510" class="label">observes / publishes changes</text>
+  <text x="727" y="535" class="label">1</text>
+
+  <path d="M400 281H455V490H1070V270H1080" fill="none" stroke="#7c3aed" stroke-width="2" stroke-dasharray="7 5" marker-end="url(#arrow)"/>
+  <text x="728" y="482" class="label" fill="#6d28d9">RPC over TCP · call_worker()</text>
+
+  <path d="M1262 325V390" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="1275" y="362" class="label">serves handlers</text>
+  <path d="M1262 550V650" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="1275" y="608" class="label">dispatches to</text>
+
+  <!-- Notes -->
+  <rect x="55" y="805" width="875" height="125" rx="12" fill="#fff" stroke="#cbd5e1" stroke-dasharray="5 4"/>
+  <text x="78" y="834" class="note" style="font-weight:700">Modeling note</text>
+  <text x="78" y="858" class="note">The job record is currently a Python dictionary, not a dedicated class; it is kept inside JobRegistry.</text>
+  <text x="78" y="882" class="note">REST endpoints and processors are module-level functions, so they are shown as modules/functions instead of classes.</text>
+  <text x="78" y="906" class="note">Solid arrows indicate use/association; the dashed purple arrow is an RPC dependency across processes.</text>
+  <text x="1080" y="864" class="note">FileTransferHandler extends</text>
+  <text x="1080" y="884" class="note">BaseRequestHandler;</text>
+  <text x="1080" y="904" class="note">FileTransferServer extends ThreadingTCPServer.</text>
+
+  <text x="1080" y="900" class="note">+ public · − private</text>
+</svg>

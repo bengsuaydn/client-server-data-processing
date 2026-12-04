@@ -17,12 +17,10 @@ def error_response(code, message):
 
 
 class FileTransferHandler(socketserver.BaseRequestHandler):
-    #It manages the operations of each TCP connection.
+    """Handle one TCP upload or download request."""
+
     def handle(self):
-        """
-        It starts automatically when a TCP connection is established.
-         It determines whether the request is for upload or download.
-        """
+        """Dispatch the connection request and send its response."""
         self.request.settimeout(config.SOCKET_TIMEOUT)
         temporary_path = None
         reserved_job_id = None
@@ -61,9 +59,7 @@ class FileTransferHandler(socketserver.BaseRequestHandler):
                 pass
 
     def upload(self, request):
-        """
-        It verifies and receives the incoming file and saves it to the work folder.
-        """
+        """Validate an upload, verify its digest, and save it for the job."""
         job_id = request.get("job_id")
         filename = request.get("filename")
         size = request.get("size")
@@ -109,9 +105,7 @@ class FileTransferHandler(socketserver.BaseRequestHandler):
             raise
 
     def download(self, request):
-        """
-        It checks if the requested report is ready and prepares the download information.
-        """
+        """Validate a report request and return its transfer metadata."""
         job_id = request.get("job_id")
         report_filename = request.get("report_filename")
         if not isinstance(job_id, str) or not isinstance(report_filename, str):
@@ -133,8 +127,7 @@ class FileTransferHandler(socketserver.BaseRequestHandler):
                 "_path": str(report_path)}
 
     def send_report(self, path):
-        """ It sends the bytes of the report file to the client.
-        """
+        """Stream report bytes to the connected client."""
         with open(path, "rb") as source:
             while True:
                 chunk = source.read(64 * 1024)
@@ -144,20 +137,10 @@ class FileTransferHandler(socketserver.BaseRequestHandler):
 
 
 class FileTransferServer(socketserver.ThreadingTCPServer):
-    """ It sets up the TCP server; it routes new connections to the FileTransferHandler.
-    """
+    """Serve file transfer requests concurrently."""
     allow_reuse_address = True
     daemon_threads = True
 
     def __init__(self, address, registry):
         self.registry = registry
         super().__init__(address, FileTransferHandler)
-
-
-"""
-1. main() in api_server.py creates a FileTransferServer.
-2. serve_forever() starts listening on this TCP server.
-3. When the client connects, the server gives the connection to the FileTransferHandler.
-4. handle() runs for that connection; then upload() is called if it's an upload, and download() is called if it's a download.
-In other words, the FileTransferServer runs first and waits for a connection; handle() only comes into play when the client connects.
-"""

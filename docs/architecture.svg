@@ -1,0 +1,140 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="850" viewBox="0 0 1440 850" role="img" aria-labelledby="title desc">
+  <title id="title">Modular Client–Server Data Processing System Architecture</title>
+  <desc id="desc">The client communicates with REST API and TCP file transfer services. The API server manages in-memory job records and a read-only WebSocket monitor, while a separate RPC worker runs processors. Inputs and reports are stored in a shared data directory.</desc>
+  <defs>
+    <marker id="arrow-blue" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#2563eb"/></marker>
+    <marker id="arrow-green" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#059669"/></marker>
+    <marker id="arrow-purple" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#7c3aed"/></marker>
+    <marker id="arrow-gray" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#64748b"/></marker>
+    <style>
+      text{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;fill:#172033}
+      .title{font-size:27px;font-weight:700}.subtitle{font-size:14px;fill:#64748b}
+      .group-title{font-size:16px;font-weight:700;letter-spacing:.2px}
+      .box-title{font-size:16px;font-weight:700}.box-sub{font-size:12px;fill:#58677d}
+      .edge-label{font-size:12px;font-weight:600;fill:#475569}
+      .small{font-size:11px;fill:#64748b}
+    </style>
+  </defs>
+  <rect width="1440" height="850" fill="#f8fafc"/>
+  <text x="56" y="58" class="title">Modular Client–Server Data Processing System</text>
+  <text x="56" y="84" class="subtitle">Components, process boundaries, and communication paths</text>
+
+  <!-- Python client -->
+  <rect x="42" y="332" width="205" height="120" rx="16" fill="#fff" stroke="#cbd5e1" stroke-width="1.5"/>
+  <circle cx="75" cy="370" r="17" fill="#dbeafe"/>
+  <path d="M67 372h16M75 364v16" stroke="#2563eb" stroke-width="2.5" stroke-linecap="round"/>
+  <text x="102" y="368" class="box-title">Python Client</text>
+  <text x="62" y="407" class="box-sub">Create and manage jobs</text>
+  <text x="62" y="427" class="box-sub">client/client.py</text>
+
+  <!-- API process boundary -->
+  <rect x="285" y="132" width="710" height="580" rx="22" fill="#eff6ff" stroke="#93c5fd" stroke-width="2"/>
+  <rect x="309" y="116" width="267" height="34" rx="17" fill="#dbeafe"/>
+  <text x="329" y="139" class="group-title" fill="#1d4ed8">API Server Process</text>
+
+  <!-- API and transfer cards -->
+  <rect x="330" y="191" width="275" height="112" rx="14" fill="#fff" stroke="#60a5fa" stroke-width="1.5"/>
+  <rect x="330" y="191" width="7" height="112" rx="3.5" fill="#2563eb"/>
+  <text x="355" y="225" class="box-title">REST API</text>
+  <text x="355" y="249" class="box-sub">Flask · create, start, status,</text>
+  <text x="355" y="267" class="box-sub">and result endpoints</text>
+  <text x="355" y="287" class="small">server/api_server.py</text>
+
+  <rect x="330" y="365" width="275" height="112" rx="14" fill="#fff" stroke="#34d399" stroke-width="1.5"/>
+  <rect x="330" y="365" width="7" height="112" rx="3.5" fill="#059669"/>
+  <text x="355" y="399" class="box-title">TCP File Transfer</text>
+  <text x="355" y="423" class="box-sub">Upload input · download JSON report</text>
+  <text x="355" y="451" class="small">server/file_transfer.py</text>
+
+  <!-- Registry -->
+  <rect x="685" y="274" width="255" height="119" rx="14" fill="#fff" stroke="#818cf8" stroke-width="1.5"/>
+  <rect x="709" y="294" width="35" height="35" rx="9" fill="#e0e7ff"/>
+  <ellipse cx="726.5" cy="303" rx="10" ry="4" fill="none" stroke="#4f46e5" stroke-width="1.7"/>
+  <path d="M716.5 303v14c0 2.2 4.5 4 10 4s10-1.8 10-4v-14M716.5 310c0 2.2 4.5 4 10 4s10-1.8 10-4" fill="none" stroke="#4f46e5" stroke-width="1.7"/>
+  <text x="758" y="312" class="box-title">Job Registry</text>
+  <text x="709" y="352" class="box-sub">Job status and results</text>
+  <text x="709" y="372" class="small">in-memory · thread-safe access</text>
+
+  <!-- Browser and websocket monitor -->
+  <rect x="330" y="550" width="245" height="91" rx="14" fill="#fff" stroke="#c4b5fd" stroke-width="1.5"/>
+  <text x="352" y="582" class="box-title">Browser Dashboard</text>
+  <text x="352" y="606" class="box-sub">web/monitor.html · live job status</text>
+  <text x="352" y="625" class="small">read-only view</text>
+
+  <rect x="685" y="535" width="255" height="112" rx="14" fill="#fff" stroke="#a78bfa" stroke-width="1.5"/>
+  <rect x="709" y="555" width="35" height="35" rx="9" fill="#ede9fe"/>
+  <path d="M717 573c0-5 4-9 9-9s9 4 9 9M721 579h10M724 583h4" fill="none" stroke="#7c3aed" stroke-width="2" stroke-linecap="round"/>
+  <text x="758" y="576" class="box-title">WebSocket Monitor</text>
+  <text x="709" y="612" class="box-sub">Initial snapshot and job events</text>
+  <text x="709" y="632" class="small">server/websocket_monitor.py</text>
+
+  <!-- Worker process -->
+  <rect x="1050" y="190" width="350" height="335" rx="22" fill="#f5f3ff" stroke="#c4b5fd" stroke-width="2"/>
+  <rect x="1074" y="174" width="251" height="34" rx="17" fill="#ede9fe"/>
+  <text x="1094" y="197" class="group-title" fill="#6d28d9">Separate RPC Worker Process</text>
+  <rect x="1085" y="240" width="280" height="75" rx="13" fill="#fff" stroke="#a78bfa" stroke-width="1.5"/>
+  <text x="1110" y="272" class="box-title">RPC Worker</text>
+  <text x="1110" y="295" class="box-sub">Processes requests concurrently</text>
+  <rect x="1085" y="355" width="280" height="61" rx="12" fill="#fff" stroke="#c4b5fd"/>
+  <text x="1110" y="382" class="box-title" style="font-size:14px">Operation Catalog</text>
+  <text x="1110" y="401" class="small">routes allowed operation names</text>
+  <rect x="1085" y="444" width="132" height="55" rx="11" fill="#fff" stroke="#c4b5fd"/>
+  <text x="1100" y="468" class="box-title" style="font-size:13px">text_report</text>
+  <text x="1100" y="487" class="small">TXT processor</text>
+  <rect x="1233" y="444" width="132" height="55" rx="11" fill="#fff" stroke="#c4b5fd"/>
+  <text x="1248" y="468" class="box-title" style="font-size:13px">csv_summary</text>
+  <text x="1248" y="487" class="small">CSV processor</text>
+
+  <!-- Shared data directory -->
+  <rect x="1050" y="590" width="350" height="112" rx="16" fill="#fff" stroke="#94a3b8" stroke-width="1.5"/>
+  <path d="M1080 624h34l9 9h39v39h-82z" fill="#e2e8f0" stroke="#64748b" stroke-width="1.5" stroke-linejoin="round"/>
+  <text x="1180" y="630" class="box-title">Shared DATA_DIR</text>
+  <text x="1180" y="654" class="box-sub">jobs/{job_id}/</text>
+  <text x="1180" y="675" class="small">input file + JSON report</text>
+
+  <!-- Protocol links -->
+  <path d="M247 356H285V248H330" fill="none" stroke="#2563eb" stroke-width="2.5" marker-end="url(#arrow-blue)"/>
+  <rect x="253" y="286" width="73" height="24" rx="12" fill="#dbeafe"/>
+  <text x="265" y="303" class="edge-label" fill="#1d4ed8">HTTP</text>
+  <path d="M247 420H285V420H330" fill="none" stroke="#059669" stroke-width="2.5" marker-end="url(#arrow-green)"/>
+  <rect x="250" y="388" width="68" height="24" rx="12" fill="#d1fae5"/>
+  <text x="261" y="405" class="edge-label" fill="#047857">TCP</text>
+
+  <!-- Services share registry -->
+  <path d="M605 247H644V310H685" fill="none" stroke="#64748b" stroke-width="2" marker-end="url(#arrow-gray)"/>
+  <path d="M605 420H644V359H685" fill="none" stroke="#64748b" stroke-width="2" marker-end="url(#arrow-gray)"/>
+  <path d="M812 535V393" fill="none" stroke="#64748b" stroke-width="2" marker-end="url(#arrow-gray)"/>
+  <text x="623" y="235" class="small">job records</text>
+  <text x="623" y="441" class="small">upload status</text>
+
+  <!-- API to worker RPC -->
+  <path d="M605 215H1018V270H1085" fill="none" stroke="#7c3aed" stroke-width="2.5" marker-end="url(#arrow-purple)"/>
+  <rect x="835" y="202" width="132" height="24" rx="12" fill="#ede9fe"/>
+  <text x="847" y="219" class="edge-label" fill="#6d28d9">TCP · JSON RPC</text>
+  <path d="M1085 298H1030V166H470V191" fill="none" stroke="#7c3aed" stroke-width="2" stroke-dasharray="7 5" marker-end="url(#arrow-purple)"/>
+  <rect x="782" y="147" width="167" height="24" rx="12" fill="#ede9fe"/>
+  <text x="793" y="164" class="small" fill="#6d28d9">RPC response · job result</text>
+
+  <!-- Monitor browser connection -->
+  <path d="M575 594H685" fill="none" stroke="#7c3aed" stroke-width="2.5" marker-end="url(#arrow-purple)"/>
+  <text x="578" y="580" class="small" fill="#6d28d9">WebSocket</text>
+
+  <!-- Data access links -->
+  <path d="M605 454H1018V640H1050" fill="none" stroke="#059669" stroke-width="2" stroke-dasharray="7 5" marker-end="url(#arrow-green)"/>
+  <rect x="808" y="628" width="172" height="24" rx="12" fill="#d1fae5"/>
+  <text x="819" y="645" class="small" fill="#047857">input / report file access</text>
+  <path d="M1225 525V590" fill="none" stroke="#64748b" stroke-width="2.5" marker-end="url(#arrow-gray)"/>
+  <text x="1240" y="561" class="small">read / write</text>
+
+  <!-- Legend -->
+  <line x1="48" y1="790" x2="94" y2="790" stroke="#2563eb" stroke-width="2.5" marker-end="url(#arrow-blue)"/>
+  <text x="105" y="795" class="small">HTTP / REST request</text>
+  <line x1="265" y1="790" x2="311" y2="790" stroke="#059669" stroke-width="2.5" marker-end="url(#arrow-green)"/>
+  <text x="322" y="795" class="small">TCP file transfer</text>
+  <line x1="495" y1="790" x2="541" y2="790" stroke="#7c3aed" stroke-width="2.5" marker-end="url(#arrow-purple)"/>
+  <text x="552" y="795" class="small">RPC / WebSocket message</text>
+  <line x1="780" y1="790" x2="826" y2="790" stroke="#059669" stroke-width="2" stroke-dasharray="7 5" marker-end="url(#arrow-green)"/>
+  <text x="837" y="795" class="small">shared file access</text>
+  <line x1="1000" y1="790" x2="1046" y2="790" stroke="#64748b" stroke-width="2" marker-end="url(#arrow-gray)"/>
+  <text x="1057" y="795" class="small">shared job state</text>
+</svg>
